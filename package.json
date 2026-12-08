@@ -1,0 +1,15 @@
+{
+  "name": "retail-mcp-find-and-beat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source retail discovery and eligible-offer app powered by Particular Audience ATS and Price Beat.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=24.0.0 <27" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.mjs",
+    "dev": "node --watch --env-file-if-exists=.env src/server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check.mjs"
+  }
+}

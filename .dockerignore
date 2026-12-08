@@ -1,0 +1,17 @@
+.git
+.github
+node_modules
+data
+coverage
+.env
+.env.*
+**/*.sqlite
+**/*.sqlite-*
+**/*.db
+**/*.log
+*.zip
+*.tar.gz
+test
+docs
+scripts
+.DS_Store
