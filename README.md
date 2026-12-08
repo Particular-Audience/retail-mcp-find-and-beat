@@ -1,63 +1,126 @@
 # Find & Beat
 
-An open-source reference app for **retailer-owned discovery and approved offers**, powered by Particular Audience Adaptive Transformer Search (ATS) and Price Beat.
+[![Validate](https://github.com/Particular-Audience/retail-mcp-find-and-beat/actions/workflows/ci.yml/badge.svg)](https://github.com/Particular-Audience/retail-mcp-find-and-beat/actions/workflows/ci.yml)
 
-Find relevant products, check an eligible offer, request an available coupon, and continue with the retailer. Search, offer execution and session activity are visible in one UI.
+A standalone, open-source shopping app for **a retailer's own catalogue**: find a relevant product, check an eligible price, and request an offer code.
 
-## Run it
+In live mode, Particular Audience Adaptive Transformer Search (ATS) finds products and Price Beat returns eligible offers under the retailer's pricing rules. The shopper explicitly requests a code, then continues with the retailer. **Search, offer execution, activity and potential savings appear in one UI.**
 
-Use **Node.js 24**. No package installation, API credentials or model endpoint is needed for the demo.
+## Who it is for and what you get
+
+Retailer engineers and integration partners can use this as a reference implementation. It includes a browser interface, a Node.js server and a persistent SQLite claim ledger. It runs as a separate web app; embedding it in an existing storefront requires integration work.
+
+The app calls PA REST APIs through a fixed workflow. Despite the repository's Retail MCP name, this release has **no MCP server, LLM or generated-code executor**. The commerce layer can be adapted into agent tools later.
+
+| Mode | Data and behaviour | What you need |
+| --- | --- | --- |
+| **Demo** — default | Fictional catalogue, simulated prices and non-redeemable `DEMO-` codes; no PA API calls. | Git and Node.js 24. No credentials or paid services. |
+| **Live** | One retailer's catalogue and Price Beat service; real codes only when explicitly enabled. | An enabled PA deployment, server credentials and retailer configuration. |
+
+This GitHub repository contains the source code. Run it locally or deploy a server to use the app; it is not a hosted shopping site.
+
+## Run the demo
+
+Install Git and **[Node.js 24](https://nodejs.org/en/download)**, which includes npm. Then run:
 
 ```bash
-nvm install 24
-nvm use 24
+git clone https://github.com/Particular-Audience/retail-mcp-find-and-beat.git
+cd retail-mcp-find-and-beat
+node --version
 npm start
 ```
 
-Open **http://localhost:3000**. Try **Headphones**, choose **Check my eligible price**, then **Try a demo offer code**. The sample catalogue, prices and `DEMO-` codes are fictional; the codes cannot be redeemed.
+`node --version` should show `v24.x.x`. If you already use `nvm`, run `nvm install` and `nvm use` inside the repository to select the version in `.nvmrc`. There are zero runtime npm dependencies, so `npm install` is not required.
+
+Open **http://localhost:3000**. Keep the terminal running; press **Ctrl+C** to stop. A fresh checkout starts in demo mode without a `.env` file. The startup message that `.env` was not found is expected in that case.
+
+### Check that it works
+
+With the default GBP settings and a fresh browser session:
+
+| Action | Expected result |
+| --- | --- |
+| Select **Headphones**. | The sample headphones and earbuds appear. |
+| On **Studio wireless headphones**, select **Check my eligible price**. | The £179 product has a £149 offer and a £30 potential saving. |
+| Select **Try a demo offer code**. | A `DEMO-` code appears, clearly labelled as non-redeemable. |
+| Open **Activity**. | Search, price-check and code activity appear, with £30 potential savings on the issued offer. |
+| Refresh, search again, and request the same product's code in the same browser session and UTC day. | The existing code is returned; its saving is counted once. |
+| Search **Coffee** and check **Precision coffee grinder**. | No lower offer is available, so there is no code-claim action. |
+
+For automated checks, run:
 
 ```bash
 npm test
 npm run check
 ```
 
-Tests use fixtures and local HTTP requests. They do not call a live PA tenant or issue real coupons.
+Tests use fixtures and local HTTP requests. They do not call a live PA tenant or issue real coupons. See the [testing guide](docs/testing.md) for browser checks and live retailer acceptance criteria.
 
-## Connect a retailer
+For development, `npm run dev` restarts the server when source files change. Refresh the browser to see UI edits, and restart the process after changing `.env`.
 
-```bash
-cp .env.example .env
-```
+## Connect one retailer
 
-Set `APP_MODE=live` and supply the retailer's PA endpoint URLs, website ID, shortcode, credentials, product hostnames and currency. Secrets stay on the server. Live coupon issuance is **disabled by default**; its endpoint, amount units and redemption restrictions must be verified before enabling it. Full configuration and deployment instructions: [integration guide](docs/integration.md).
+Ask the PA deployment owner for:
+
+- **Service access:** ATS, core API and Price Beat origins; the exact token endpoint and credentials, or a suitable static token; any separate Price Beat authentication.
+- **Retailer identity:** website ID, client shortcode, permitted product hostnames and currency.
+- **Coupon contract:** the verified endpoint path, discount amount units, customer/product/order restrictions and redemption limits before enabling issuance.
+
+Copy `.env.example` to `.env` in the repository directory (`cp .env.example .env` in a Unix shell). Replace the placeholder values, set `APP_MODE=live`, and leave `PA_ENABLE_COUPON_ISSUANCE=false` for initial search and quote tests. Secrets remain on the server.
+
+**Before the first live start, choose the database configuration.** If the coupon contract is known, set its path and units now, even with issuance disabled. If they are unknown, use a dedicated quote-only test database. Changing these settings later changes the database's integration fingerprint and requires a separate test database or a controlled migration that preserves claims. The [integration guide](docs/integration.md) explains both routes.
+
+Run `npm start`, search a known retailer product, and compare the displayed price and offer with the retailer's expected values. Enable real coupon issuance only after the contract is verified, then test the code through the retailer's checkout. Cart application and purchase reporting need additional retailer integration.
+
+## Scope and validation
 
 | Included | Boundary |
 | --- | --- |
-| ATS search adapter | Preserves returned relevance order; stock remains unknown. |
-| Price Beat quote adapter | Compares the retailer's reported prices; no whole-market price guarantee. |
-| Optional coupon issuance | Rechecks the offer and records the claim before calling upstream. |
+| ATS search adapter | One retailer per deployment; preserves returned relevance order; stock remains unknown. |
+| Price Beat quote adapter | Uses the retailer's reported monitored prices; no whole-market price guarantee. |
+| Optional coupon issuance | Rechecks the offer and records the claim before calling upstream. Uncertain outcomes require reconciliation, with no automatic retry. |
 | Coupon copy and retailer handoff | Does not add to cart, apply a coupon, charge a customer or confirm purchase. |
-| Session activity and potential savings | Not realised savings, conversion reporting or revenue attribution. |
-| Durable SQLite claim ledger | Intended for one server instance with persistent local storage. |
+| Session activity and potential savings | Measures this session's activity, not realised savings, conversion or revenue. |
+| Durable SQLite claim ledger | One server instance with persistent local storage. |
 
-**This release is a working reference app, not a verified production integration.** The live adapters have contract tests; a retailer end-to-end test has not been performed. Public Price Beat documentation leaves several tenant-specific details unresolved, recorded in the integration guide.
+**This is a reference app with tested adapters.** Automated results are available in [GitHub Actions](https://github.com/Particular-Audience/retail-mcp-find-and-beat/actions). A live retailer integration, coupon redemption and browser visual behaviour have not yet been validated for this release. Tenant-specific API assumptions are recorded in the integration guide.
 
-## Architecture
+## Where to change it
 
-Vanilla browser UI, a Node HTTP server, built-in SQLite, and interchangeable demo/live providers. There are **zero runtime npm dependencies**. This version uses a reviewed workflow; it has no LLM, generated-code executor or MCP server runtime. Its server-side commerce layer and [same-origin JSON API](docs/ui-contract.md) provide a starting point for future agent tools.
+| Change | Start here |
+| --- | --- |
+| Retailer configuration and limits | [.env.example](.env.example), [integration guide](docs/integration.md) |
+| Page content, styling and browser interactions | [public/index.html](public/index.html), [public/styles.css](public/styles.css), [public/app.js](public/app.js) |
+| ATS and Price Beat mappings | [src/pa-provider.mjs](src/pa-provider.mjs) |
+| Search, quote and claim workflow | [src/commerce.mjs](src/commerce.mjs) |
+| System design and browser API | [Architecture](docs/architecture.md), [UI contract](docs/ui-contract.md) |
 
-See [architecture](docs/architecture.md), [security](SECURITY.md) and [contributing](CONTRIBUTING.md).
+Read [contributing](CONTRIBUTING.md) and [security](SECURITY.md) before making changes.
 
-## Docker
+## Docker alternative
+
+If you have Docker, clone the repository and run these commands from its directory. A host Node.js installation is not needed for this route:
 
 ```bash
 docker build -t retail-mcp-find-and-beat .
-docker run --rm -p 3000:3000 \
+docker run --rm -p 127.0.0.1:3000:3000 \
   --mount type=volume,source=find-and-beat-demo,target=/app/data \
   retail-mcp-find-and-beat
 ```
 
-Use a separate persistent volume for each retailer and environment. Production deployment requires HTTPS and retailer-level abuse controls; see the integration guide.
+Open **http://localhost:3000**. The named volume preserves demo data between runs. Use a separate persistent volume for each retailer and environment. Static-only hosting cannot run the Node server. See the integration guide for live deployment, HTTPS and persistent storage.
+
+## If setup fails
+
+| Symptom | Check |
+| --- | --- |
+| `node` is missing, or SQLite / startup options are unsupported | Install and select Node.js 24; check `node --version` in the same terminal. |
+| Port 3000 is already in use | Stop the existing process, or set `PORT=3001` and `APP_ORIGIN=http://localhost:3001` in `.env`. |
+| `HOST_REJECTED` | Open the exact configured `APP_ORIGIN`; `localhost` and `127.0.0.1` are different hostnames. |
+| Live setup fails or expected products are missing | Replace all placeholder endpoints and IDs; verify credentials and exact product hostnames. |
+| Database belongs to a different retailer or integration mode | Follow the integration guide's database transition instructions; preserve previous claims. |
+
+More live-service and claim diagnostics: [integration troubleshooting](docs/integration.md#troubleshooting).
 
 ## License
 
