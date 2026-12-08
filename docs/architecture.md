@@ -2,7 +2,9 @@
 
 ## Scope
 
-Find & Beat is a single-retailer reference application with a fixed, reviewed commerce workflow. The browser talks only to the app's same-origin JSON API. The server controls credentials, product identity, price comparisons and coupon issuance. Demo and live providers implement the same four-method interface.
+Retail Offers is a single-retailer reference application with a fixed, reviewed commerce workflow. The browser talks only to the app's same-origin JSON API. The server controls credentials, product identity, offer-price consistency and coupon issuance. Demo and live providers implement the same four-method interface.
+
+The provider's `getOffer` method uses PA's existing `/price-beat` endpoint for general offer pricing, competitive Price Beat and supplier-funded offers. Competitor comparison is optional. Pricing and funding decisions remain upstream; this starter does not yet surface supplier or campaign attribution. See [offer pricing](offer-pricing.md).
 
 There is no LLM, generated-code sandbox, MCP transport or checkout implementation in this version. Future agent tools can call the commerce service through a separately authenticated adapter; do not expose browser CSRF credentials as agent authentication or let an agent select upstream URLs.
 
@@ -13,7 +15,7 @@ There is no LLM, generated-code sandbox, MCP transport or checkout implementatio
 | `public/` | Accessible search/product UI, offer actions, coupon handoff and session activity. Product text is inserted as text, not executable HTML. |
 | `src/server.mjs` | Same-origin HTTP routes, opaque session cookie, CSRF, rate/concurrency limits, static assets and response headers. |
 | `src/commerce.mjs` | Searches, binds products to sessions, checks price consistency, revalidates before claims and handles uncertain outcomes. |
-| `src/pa-provider.mjs` | PA authentication, identities, ATS search, Price Beat quote and coupon adapters. |
+| `src/pa-provider.mjs` | PA authentication, identities, ATS search, shared offer-price retrieval through `/price-beat`, and coupon adapters. |
 | `src/demo-provider.mjs` | Fictional catalogue and non-redeemable codes; no upstream connections. |
 | `src/store.mjs` | Built-in SQLite storage, tenant/mode binding, durable claim reservations and session activity. |
 | `src/config.mjs` | Explicit demo/live mode and validated server configuration. |

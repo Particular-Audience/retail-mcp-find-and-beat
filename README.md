@@ -1,10 +1,22 @@
-# Find & Beat
+# Retail Offers
 
 [![Validate](https://github.com/Particular-Audience/retail-mcp-find-and-beat/actions/workflows/ci.yml/badge.svg)](https://github.com/Particular-Audience/retail-mcp-find-and-beat/actions/workflows/ci.yml)
 
-A standalone, open-source shopping app for **a retailer's own catalogue**: find a relevant product, check an eligible price, and request an offer code.
+A standalone, open-source shopping app for **a retailer's own catalogue**: find a relevant product, get its offer price, and request an available offer code.
 
-In live mode, Particular Audience Adaptive Transformer Search (ATS) finds products and Price Beat returns eligible offers under the retailer's pricing rules. The shopper explicitly requests a code, then continues with the retailer. **Search, offer execution, activity and potential savings appear in one UI.**
+Particular Audience Adaptive Transformer Search (ATS) finds products. PA's existing `/price-beat` endpoint returns the offer price under the retailer's pricing and promotion rules. **One offer-price endpoint supports three use cases: get offer price, Price Beat and supplier-funded offers.** Search, offer execution, activity and potential savings appear in one UI.
+
+## One endpoint, three use cases
+
+| Framing | Commercial use case | Same integration |
+| --- | --- | --- |
+| **Get offer price** | Retrieve the retailer's current authorised offer, including an unchanged price when no reduction is available. | Call `/price-beat` and display the returned offer price. |
+| **Price Beat** | Apply the retailer's configured competitive-pricing policy. | Call `/price-beat`; comparison information is shown when returned. |
+| **Supplier-funded offer** | Retrieve an offer supported by configured supplier funding or co-funding. | Call `/price-beat`; funding and pricing decisions remain in the retailer's PA configuration. |
+
+These framings can overlap: a supplier can fund a price-beating offer. **Get offer price** is the default shopper action. The endpoint path and `PA_PRICE_BEAT_*` setting names do not restrict the commercial use case.
+
+The starter displays the returned price and can request a coupon. It does not yet surface supplier/campaign provenance or funding settlement, so individual offers use neutral labels. See [offer pricing and product positioning](docs/offer-pricing.md) for the shared contract and presentation rules.
 
 ## Who it is for and what you get
 
@@ -15,7 +27,7 @@ The app calls PA REST APIs through a fixed workflow. Despite the repository's Re
 | Mode | Data and behaviour | What you need |
 | --- | --- | --- |
 | **Demo** — default | Fictional catalogue, simulated prices and non-redeemable `DEMO-` codes; no PA API calls. | Git and Node.js 24. No credentials or paid services. |
-| **Live** | One retailer's catalogue and Price Beat service; real codes only when explicitly enabled. | Email [hello@particularaudience.com](mailto:hello@particularaudience.com) to get set up with ATS and Price Beat, then configure your retailer's service access. |
+| **Live** | One retailer's catalogue and offer-pricing service through `/price-beat`; real codes only when explicitly enabled. | Email [hello@particularaudience.com](mailto:hello@particularaudience.com) to get set up with ATS and Price Beat for your chosen offer use case. |
 
 This GitHub repository contains the source code. Run it locally or deploy a server to use the app; it is not a hosted shopping site.
 
@@ -41,11 +53,11 @@ With the default GBP settings and a fresh browser session:
 | Action | Expected result |
 | --- | --- |
 | Select **Headphones**. | The sample headphones and earbuds appear. |
-| On **Studio wireless headphones**, select **Check my eligible price**. | The £179 product has a £149 offer and a £30 potential saving. |
+| On **Studio wireless headphones**, select **Get offer price**. | The £179 product has a £149 offer and a £30 potential saving. |
 | Select **Try a demo offer code**. | A `DEMO-` code appears, clearly labelled as non-redeemable. |
-| Open **Activity**. | Search, price-check and code activity appear, with £30 potential savings on the issued offer. |
+| Open **Activity**. | Search, offer-request and code activity appear, with £30 potential savings on the issued offer. |
 | Refresh, search again, and request the same product's code in the same browser session and UTC day. | The existing code is returned; its saving is counted once. |
-| Search **Coffee** and check **Precision coffee grinder**. | No lower offer is available, so there is no code-claim action. |
+| Search **Coffee** and check **Precision coffee grinder**. | The £149 offer price is displayed unchanged, with no saving or code-claim action. |
 
 For automated checks, run:
 
@@ -61,6 +73,8 @@ For development, `npm run dev` restarts the server when source files change. Ref
 ## Connect one retailer
 
 **First, email [hello@particularaudience.com](mailto:hello@particularaudience.com) to get your retailer set up with ATS and Price Beat.** Access to both services is required before using live mode. You can run the demo immediately without contacting PA.
+
+Tell PA whether you want general offer pricing, competitive Price Beat, supplier-funded offers, or a combination. All use the same offer endpoint; the retailer's deployment configuration determines the commercial rules.
 
 During onboarding, obtain the following setup details from PA:
 
@@ -79,7 +93,7 @@ Run `npm start`, search a known retailer product, and compare the displayed pric
 | Included | Boundary |
 | --- | --- |
 | ATS search adapter | One retailer per deployment; preserves returned relevance order; stock remains unknown. |
-| Price Beat quote adapter | Uses the retailer's reported monitored prices; no whole-market price guarantee. |
+| Shared offer-price adapter through `/price-beat` | Supports offer pricing, Price Beat and supplier-funded offers. Competitor comparison is optional; supplier/campaign attribution is not surfaced by this starter. |
 | Optional coupon issuance | Rechecks the offer and records the claim before calling upstream. Uncertain outcomes require reconciliation, with no automatic retry. |
 | Coupon copy and retailer handoff | Does not add to cart, apply a coupon, charge a customer or confirm purchase. |
 | Session activity and potential savings | Measures this session's activity, not realised savings, conversion or revenue. |
@@ -93,7 +107,8 @@ Run `npm start`, search a known retailer product, and compare the displayed pric
 | --- | --- |
 | Retailer configuration and limits | [.env.example](.env.example), [integration guide](docs/integration.md) |
 | Page content, styling and browser interactions | [public/index.html](public/index.html), [public/styles.css](public/styles.css), [public/app.js](public/app.js) |
-| ATS and Price Beat mappings | [src/pa-provider.mjs](src/pa-provider.mjs) |
+| Offer use cases and product language | [Offer pricing](docs/offer-pricing.md) |
+| ATS and offer-price mappings | [src/pa-provider.mjs](src/pa-provider.mjs) |
 | Search, quote and claim workflow | [src/commerce.mjs](src/commerce.mjs) |
 | System design and browser API | [Architecture](docs/architecture.md), [UI contract](docs/ui-contract.md) |
 

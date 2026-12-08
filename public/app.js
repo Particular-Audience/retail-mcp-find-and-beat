@@ -143,8 +143,8 @@ function productCard(product, index) {
   prices.append(price, element('span', 'stock-note', stockLabel));
   const check = element('button', 'check-button');
   check.type = 'button';
-  check.append(element('span', '', 'Check my eligible price'), element('span', '', '↘'));
-  check.setAttribute('aria-label', `Check eligible price for ${product.title || 'this product'}`);
+  check.append(element('span', '', 'Get offer price'), element('span', '', '↘'));
+  check.setAttribute('aria-label', `Get offer price for ${product.title || 'this product'}`);
   const offerRegion = element('div', 'offer-region');
   offerRegion.setAttribute('aria-live', 'polite');
   const localError = element('p', 'inline-error');
@@ -157,21 +157,21 @@ function productCard(product, index) {
     check.disabled = true;
     // A quote being replaced must not remain claimable during the next check.
     for (const claim of offerRegion.querySelectorAll('.claim-button')) claim.disabled = true;
-    check.firstChild.textContent = 'Checking the retailer’s offer…';
+    check.firstChild.textContent = 'Getting your offer price…';
     showError(localError, '');
     try {
       const result = await api('/api/offers', { body: { productId: product.id } });
       const panel = renderOffer(result.offer, result.trace, product, (locked = true) => {
         claimAttempted = locked;
         check.disabled = locked;
-        check.firstChild.textContent = locked ? 'Offer requested' : 'Refresh eligible price';
+        check.firstChild.textContent = locked ? 'Offer requested' : 'Refresh offer price';
       });
       offerRegion.replaceChildren(panel);
-      check.firstChild.textContent = 'Refresh eligible price';
-      announce(`Price check completed for ${product.title}.`);
+      check.firstChild.textContent = 'Refresh offer price';
+      announce(`Offer request completed for ${product.title}.`);
     } catch (error) {
-      showError(localError, error.message || 'The price check could not be completed.');
-      check.firstChild.textContent = 'Check my eligible price';
+      showError(localError, error.message || 'The offer price could not be retrieved.');
+      check.firstChild.textContent = 'Get offer price';
     } finally {
       if (!claimAttempted) check.disabled = false;
     }
@@ -186,30 +186,37 @@ function productCard(product, index) {
 
 function renderOffer(offer, trace, product, onClaimAttempt) {
   const panel = element('section', 'offer-panel');
-  panel.setAttribute('aria-label', `Price check for ${product.title || 'product'}`);
+  panel.setAttribute('aria-label', `Offer price for ${product.title || 'product'}`);
   const eligible = offer.status === 'eligible';
-  panel.append(element('p', 'offer-kicker', eligible ? 'Retailer-approved offer' : offer.status === 'no_discount' ? 'Price check complete' : 'Offer unavailable'));
+  const hasOffer = eligible || offer.status === 'no_discount';
+  panel.append(element('p', 'offer-kicker', hasOffer ? 'Your offer price' : 'Offer unavailable'));
 
-  if (eligible && Number.isSafeInteger(offer.offerPriceMinor)) {
+  if (hasOffer && Number.isSafeInteger(offer.offerPriceMinor)) {
     const prices = element('div', 'offer-prices');
     prices.append(element('strong', 'offer-price', money(offer.offerPriceMinor, offer.currency)));
     if (Number.isSafeInteger(offer.listPriceMinor) && offer.listPriceMinor > offer.offerPriceMinor) {
       prices.append(element('span', 'old-price', money(offer.listPriceMinor, offer.currency)));
     }
     panel.append(prices);
-    if (Number.isSafeInteger(offer.discountMinor) && offer.discountMinor > 0) {
+    if (eligible && Number.isSafeInteger(offer.discountMinor) && offer.discountMinor > 0) {
       panel.append(element('span', 'saving-badge', `${money(offer.discountMinor, offer.currency)} potential saving`));
     }
   }
 
   if (offer.message) panel.append(element('p', 'offer-message', offer.message));
   if (Number.isSafeInteger(offer.monitoredPriceMinor)) {
-    panel.append(element('p', 'comparison-price', `Monitored comparison: ${money(offer.monitoredPriceMinor, offer.currency)}`));
+    const comparison = element('details', 'offer-trace offer-comparison');
+    comparison.append(
+      element('summary', '', 'Price comparison details'),
+      element('p', 'comparison-price', `Reported monitored price: ${money(offer.monitoredPriceMinor, offer.currency)}`),
+      element('p', 'offer-detail', 'Comparison information supplied by the retailer. It does not establish a whole-market lowest price.')
+    );
+    panel.append(comparison);
   }
-  panel.append(element('p', 'offer-detail', 'Based on the retailer’s monitored prices and eligibility rules. This is not a whole-market price guarantee. Delivery and final availability are checked with the retailer.'));
+  panel.append(element('p', 'offer-detail', 'Your offer follows the retailer’s pricing and promotion rules. Final eligibility, delivery charges and availability are confirmed by the retailer.'));
   if (offer.checkedAt && Number.isFinite(Date.parse(offer.checkedAt))) {
     const time = new Date(offer.checkedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    panel.append(element('p', 'offer-detail', `Checked at ${time}. An offer is rechecked before a code is requested.`));
+    panel.append(element('p', 'offer-detail', `Retrieved at ${time}. An offer is rechecked before a code is requested.`));
   }
 
   if (eligible && offer.claimable) {
@@ -229,7 +236,7 @@ function renderOffer(offer, trace, product, onClaimAttempt) {
       try {
         const result = await api('/api/claims', { body: { offerId: offer.id } });
         if (result.claim.offerId !== offer.id || result.claim.discountMinor !== offer.discountMinor) {
-          for (const oldAmount of panel.querySelectorAll('.offer-prices, .saving-badge, .comparison-price, .offer-message')) oldAmount.hidden = true;
+          for (const oldAmount of panel.querySelectorAll('.offer-prices, .saving-badge, .offer-comparison, .offer-message')) oldAmount.hidden = true;
           panel.querySelector('.offer-kicker').textContent = 'Your existing offer code';
           claimContainer.append(element('p', 'offer-message', 'A code has already been issued for this product. Its original discount is shown below; a new price check does not change its terms.'));
         }
@@ -256,7 +263,7 @@ function renderOffer(offer, trace, product, onClaimAttempt) {
 
   if (trace?.length) {
     const details = element('details', 'offer-trace');
-    details.append(element('summary', '', 'How this price was checked'), traceList(trace));
+    details.append(element('summary', '', 'How this offer was requested'), traceList(trace));
     panel.append(details);
   }
   return panel;
@@ -377,7 +384,7 @@ async function loadActivity() {
     const metrics = result.metrics || {};
     const metricRows = [
       ['Searches', metrics.searches ?? 0],
-      ['Price checks', metrics.offerChecks ?? 0],
+      ['Offer requests', metrics.offerChecks ?? 0],
       [result.mode === 'demo' ? 'Demo codes issued' : 'Codes issued', metrics.couponsIssued ?? 0],
       ['Potential savings on issued offers', money(metrics.quotedSavingsMinor ?? 0, metrics.currency), true],
     ];
