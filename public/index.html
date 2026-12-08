@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f3ec">
+    <meta name="description" content="Find the right product and request a retailer-approved Price Beat offer. An open-source Retail MCP experience powered by Particular Audience.">
+    <title>Find &amp; Beat — Retail MCP</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to shopping</a>
+    <header class="site-header shell">
+      <a class="brand" href="/" aria-label="Find and Beat home">
+        <span class="brand-mark" aria-hidden="true">f<span>↘</span></span>
+        <span class="brand-name">find<span class="brand-amp">&amp;</span>beat<small>BY RETAIL MCP</small></span>
+      </a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="#how-it-works" class="how-link">How it works</a>
+        <span class="mode-badge" id="mode-badge">Connecting</span>
+        <button class="activity-toggle" id="activity-toggle" type="button" aria-haspopup="dialog"><span aria-hidden="true">▥</span> Activity</button>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero shell" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="signal-dot" aria-hidden="true"></span> GOOD FINDS. BETTER POSSIBILITIES.</p>
+          <h1 id="hero-title">Find your next favourite.<br><span>Make the price better.</span></h1>
+          <p class="hero-description">Search for what matters to you. Discover relevant products.<br class="desktop-break"> Then see what the retailer can do on price.</p>
+        </div>
+        <div class="hero-stamp" aria-hidden="true"><span>THE RIGHT FIND</span><strong>↘</strong><span>A BETTER OFFER</span></div>
+      </section>
+
+      <section class="search-section shell" aria-label="Product search">
+        <form id="search-form" class="search-form" role="search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <label for="query" class="visually-hidden">What are you looking for?</label>
+          <input id="query" name="query" type="search" maxlength="240" autocomplete="off" placeholder="Noise-cancelling headphones for the commute…" aria-describedby="search-hint">
+          <button class="search-submit" id="search-submit" type="submit">Find my next favourite <span aria-hidden="true">↗</span></button>
+        </form>
+        <div class="search-under">
+          <div class="suggestions" aria-label="Suggested searches"><span>Try a little inspiration</span><button type="button" data-query="headphones">Headphones</button><button type="button" data-query="coffee">Coffee</button><button type="button" data-query="running">Running</button><button type="button" data-query="camera">Cameras</button></div>
+          <p id="search-hint">Discovery powered by ATS</p>
+        </div>
+        <div class="mode-notice" id="mode-notice" hidden></div>
+        <div class="error-banner" id="page-error" role="alert" hidden></div>
+      </section>
+
+      <section class="results-section shell" aria-labelledby="results-title">
+        <div class="results-heading"><div><p class="eyebrow" id="results-eyebrow">YOUR NEXT GOOD FIND</p><h2 id="results-title">A little discovery goes a long way.</h2></div><div class="results-meta"><span class="result-count" id="result-count"></span><span class="sort-note" id="sort-note" hidden>In relevance order</span></div></div>
+        <p class="results-status visually-hidden" id="results-status" aria-live="polite" aria-atomic="true"></p>
+        <div class="product-grid" id="product-grid" aria-busy="false"></div>
+        <div class="empty-state" id="empty-state" hidden><span class="empty-symbol" aria-hidden="true">✳</span><h3 id="empty-title">Something good is waiting.</h3><p id="empty-description">Tell us what you are looking for to explore the retailer’s catalogue.</p></div>
+        <details class="search-trace" id="search-trace" hidden><summary>How this search ran <span aria-hidden="true">↗</span></summary><ol id="search-trace-list"></ol></details>
+      </section>
+
+      <section class="how-section shell" id="how-it-works" aria-labelledby="how-title">
+        <div class="how-intro"><p class="eyebrow">A SIMPLE WAY TO SHOP</p><h2 id="how-title">A good match.<br>A fairer offer.</h2></div>
+        <ol class="how-steps"><li><span class="step-number">01</span><h3>Find your fit</h3><p>Describe what you need. Search brings back products from this retailer’s catalogue.</p></li><li><span class="step-number">02</span><h3>Check your price</h3><p>Price Beat checks whether the retailer can offer a discount under its pricing rules.</p></li><li><span class="step-number">03</span><h3>Take the next step</h3><p>Where available, get an offer code and continue with the retailer to redeem it.</p></li></ol>
+      </section>
+    </main>
+
+    <footer class="site-footer shell"><div><strong>find<span>&amp;</span>beat</strong><p>An open-source Retail MCP experience.</p></div><p>Powered by Particular Audience ATS + Price Beat.<br>Prices and eligibility are confirmed by the retailer. Delivery charges may apply.</p></footer>
+
+    <dialog id="activity-dialog" class="activity-dialog" aria-labelledby="activity-title">
+      <div class="activity-header"><div><p class="eyebrow">THIS SHOPPING SESSION</p><h2 id="activity-title">Your activity</h2></div><button class="icon-button" id="activity-close" type="button" aria-label="Close activity">×</button></div>
+      <p class="activity-description">Your searches, price checks and offer codes, together in one place.</p>
+      <div id="activity-error" class="error-banner" role="alert" hidden></div>
+      <div class="metric-grid" id="activity-metrics"></div>
+      <p class="activity-footnote" id="activity-footnote">Potential savings relate to issued offers. They are not confirmed purchases or realised savings.</p>
+      <div class="activity-log-heading"><h3>Recent activity</h3><button type="button" id="activity-refresh" class="text-button">Refresh ↻</button></div>
+      <ol class="activity-log" id="activity-log"></ol>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>
