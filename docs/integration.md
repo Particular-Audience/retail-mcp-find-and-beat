@@ -6,6 +6,13 @@ Public contracts reviewed **8 December 2026**. The live provider is implemented 
 
 Copy `.env.example` to `.env`, set `APP_MODE=live`, and fill the values supplied for the retailer deployment. Run from the repository directory with Node.js 24. `npm start` loads `.env` when it exists; process environment values can also be supplied by the hosting platform.
 
+Obtain the service origins, credentials, website ID, client shortcode, permitted product hostnames and currency from the PA deployment owner. The reserved example domains in `.env.example` are placeholders, not working service endpoints. Coupon path, amount units and redemption restrictions must be confirmed separately before issuing real codes.
+
+**Choose the database configuration before the first live start:**
+
+- **Coupon contract already confirmed:** set `PA_COUPON_PATH` and `PA_COUPON_DISCOUNT_UNIT` now, while leaving `PA_ENABLE_COUPON_ISSUANCE=false`. Later enabling issuance alone does not change the database fingerprint.
+- **Coupon contract still unknown:** use a dedicated `DB_PATH=data/retailer-quote-test.sqlite` for quote-only testing. Once the contract is confirmed, configure the path and units and use a separate `DB_PATH=data/retailer-claim-test.sqlite` for the coupon pilot. Preserve the previous database. Once real claims exist, any scope change needs a controlled migration that preserves issued and unresolved claims; deleting a live ledger is not a retry mechanism.
+
 | Variable | Meaning / default |
 | --- | --- |
 | `APP_MODE` | `demo` by default; `live` selects real adapters. |
@@ -91,6 +98,8 @@ PA_COUPON_DISCOUNT_UNIT=major
 
 Use `minor` instead if that is the verified contract. Choose a conservative `MAX_DISCOUNT_MINOR` and `MAX_COUPONS_PER_DAY` for the pilot. Verify the resulting code through the retailer's actual checkout before inviting shoppers.
 
+If coupon path or units changed since the first live start, use the database transition described in section 1 before restarting. Changing only the issuance and contract-verification flags does not require a new database. Restart the process after editing `.env`.
+
 Resetting an anonymous cookie creates a new shopper identity. The supplied rate limits and claim ledger are **not customer authentication or comprehensive abuse prevention**. Production issuance needs retailer-side account/eligibility enforcement, redemption restrictions and suitable edge controls.
 
 ## 4. Deploy one instance with persistent storage
@@ -126,3 +135,19 @@ Leave `DB_PATH` blank to use `/app/data/find-and-beat-live.sqlite` when `APP_MOD
 ## Validation boundary
 
 `npm test` covers adapter contracts, money conversion, claim state transitions and local HTTP controls using simulated services. `npm run check` parses source, test and browser JavaScript. Neither command confirms tenant credentials, competitor data quality, coupon redemption or a real checkout. Those checks belong in the retailer pilot. Browser visual validation was not run in the generation environment because a browser binary was unavailable.
+
+Use the [testing guide](testing.md) for demo expectations, browser checks, known-product quote tests and live coupon acceptance.
+
+## Troubleshooting
+
+| Symptom | Next step |
+| --- | --- |
+| Startup rejects live configuration | Check required IDs, credentials and exact HTTPS service origins. Origins have no paths; the token URL includes its actual path. Replace all placeholder values. |
+| Fewer products appear than expected | Verify exact product hostnames and duplicate SKUs; these can reduce displayed results. Missing or malformed required product fields cause a service-response error. |
+| `HOST_REJECTED` | Use the exact `APP_ORIGIN`. Behind a proxy, preserve its public `Host` header. `localhost` and `127.0.0.1` are distinct. |
+| Database belongs to a different retailer or integration mode | Integration settings differ from the stored fingerprint. Use the test-database transition or a controlled production migration described above; preserve previous claims. |
+| Offer expired or changed | Request a new price check. A refreshed quote may have different terms. |
+| `CLAIM_UNCERTAIN`, or a request outcome needs checking | Reconcile with the retailer. Do not reset the database or keep requesting codes; a code may already exist upstream. |
+| PA service request fails | Verify tenant access, endpoint configuration and service status. Shopper responses deliberately omit raw upstream errors and credentials. |
+
+For local development, `npm run dev` watches source changes. Refresh the browser after UI edits; restart the server after environment changes. Keep real credentials and customer/coupon data out of commits and issue reports.
