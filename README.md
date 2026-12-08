@@ -15,7 +15,7 @@ The app calls PA REST APIs through a fixed workflow. Despite the repository's Re
 | Mode | Data and behaviour | What you need |
 | --- | --- | --- |
 | **Demo** — default | Fictional catalogue, simulated prices and non-redeemable `DEMO-` codes; no PA API calls. | Git and Node.js 24. No credentials or paid services. |
-| **Live** | One retailer's catalogue and Price Beat service; real codes only when explicitly enabled. | An enabled PA deployment, server credentials and retailer configuration. |
+| **Live** | One retailer's catalogue and Price Beat service; real codes only when explicitly enabled. | Email [hello@particularaudience.com](mailto:hello@particularaudience.com) to get set up with ATS and Price Beat, then configure your retailer's service access. |
 
 This GitHub repository contains the source code. Run it locally or deploy a server to use the app; it is not a hosted shopping site.
 
@@ -60,7 +60,9 @@ For development, `npm run dev` restarts the server when source files change. Ref
 
 ## Connect one retailer
 
-Ask the PA deployment owner for:
+**First, email [hello@particularaudience.com](mailto:hello@particularaudience.com) to get your retailer set up with ATS and Price Beat.** Access to both services is required before using live mode. You can run the demo immediately without contacting PA.
+
+During onboarding, obtain the following setup details from PA:
 
 - **Service access:** ATS, core API and Price Beat origins; the exact token endpoint and credentials, or a suitable static token; any separate Price Beat authentication.
 - **Retailer identity:** website ID, client shortcode, permitted product hostnames and currency.

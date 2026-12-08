@@ -4,9 +4,11 @@ Public contracts reviewed **8 December 2026**. The live provider is implemented 
 
 ## 1. Configure a tenant
 
+**Start by emailing [hello@particularaudience.com](mailto:hello@particularaudience.com) to get your retailer set up with ATS and Price Beat.** Live mode requires access to both services and retailer-specific configuration. The local demo works without PA service access.
+
 Copy `.env.example` to `.env`, set `APP_MODE=live`, and fill the values supplied for the retailer deployment. Run from the repository directory with Node.js 24. `npm start` loads `.env` when it exists; process environment values can also be supplied by the hosting platform.
 
-Obtain the service origins, credentials, website ID, client shortcode, permitted product hostnames and currency from the PA deployment owner. The reserved example domains in `.env.example` are placeholders, not working service endpoints. Coupon path, amount units and redemption restrictions must be confirmed separately before issuing real codes.
+During onboarding, obtain the service origins, credentials, website ID, client shortcode, permitted product hostnames and currency from PA. The reserved example domains in `.env.example` are placeholders, not working service endpoints. Coupon path, amount units and redemption restrictions must be confirmed separately before issuing real codes.
 
 **Choose the database configuration before the first live start:**
 
