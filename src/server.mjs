@@ -101,6 +101,6 @@ export function createApp(config = loadConfig(), { provider, store, now = Date.n
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const config = loadConfig();
   const app = createApp(config);
-  app.server.listen(config.port, config.host, () => console.log(`Find & Beat is running at ${config.appOrigin} (${config.mode} mode).`));
+  app.server.listen(config.port, config.host, () => console.log(`Retail Offers is running at ${config.appOrigin} (${config.mode} mode).`));
   for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => { app.close().then(() => process.exit(0)); });
 }

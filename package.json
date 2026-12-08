@@ -2,7 +2,7 @@
   "name": "retail-mcp-find-and-beat",
   "version": "0.1.0",
   "private": true,
-  "description": "Open-source retail discovery and eligible-offer app powered by Particular Audience ATS and Price Beat.",
+  "description": "Retail Offers: ATS discovery and one PA endpoint for offer prices, Price Beat and supplier-funded offers.",
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=24.0.0 <27" },

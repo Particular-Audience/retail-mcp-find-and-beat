@@ -6,6 +6,8 @@ Public contracts reviewed **8 December 2026**. The live provider is implemented 
 
 **Start by emailing [hello@particularaudience.com](mailto:hello@particularaudience.com) to get your retailer set up with ATS and Price Beat.** Live mode requires access to both services and retailer-specific configuration. The local demo works without PA service access.
 
+Specify whether you need general offer prices, competitive Price Beat, supplier-funded offers, or a combination. All three use the existing `/price-beat` endpoint with the retailer's configured pricing, promotion and funding rules. See [offer pricing](offer-pricing.md) for the product framing and current reporting boundary.
+
 Copy `.env.example` to `.env`, set `APP_MODE=live`, and fill the values supplied for the retailer deployment. Run from the repository directory with Node.js 24. `npm start` loads `.env` when it exists; process environment values can also be supplied by the hosting platform.
 
 During onboarding, obtain the service origins, credentials, website ID, client shortcode, permitted product hostnames and currency from PA. The reserved example domains in `.env.example` are placeholders, not working service endpoints. Coupon path, amount units and redemption restrictions must be confirmed separately before issuing real codes.
@@ -62,9 +64,13 @@ PA's Config API creates customer/session IDs. The app preserves its server-estab
 
 Sources: [Authentication](https://docs.particularaudience.com/authentication), [Config API](https://docs.particularaudience.com/config).
 
-### Price Beat quotes
+### Offer prices through `/price-beat`
 
 `GET /price-beat?retailer=SHORTCODE&url=PRODUCT_URL` returns the documented fields `price`, `bestPrice`, and `discountedPrice`. The adapter assumes these amounts use **currency major units**, converting them to integer minor units; verify this against the retailer's deployment. The public response has no currency, competitor identities, price-observation timestamp, shipping cost, stock evidence or guaranteed expiry.
+
+Treat `discountedPrice` as the returned offer price for all three use cases. Competitor comparison through `bestPrice` is optional in the starter: missing/null comparison data does not prevent a valid offer or claim. The app also displays an unchanged offer price without creating a discount or coupon action. It does not infer that every discount beats a competitor or is funded by a supplier.
+
+The current adapter maps price amounts, not supplier/campaign provenance or funding settlement. Where funding-specific labels and reporting are required, agree the authoritative fields or deployment mapping with PA and extend the adapter. The absence of these fields in the starter is not a limit on the upstream service's supported use cases.
 
 The app's `checkedAt` means when it requested the response. Its `expiresAt` is a local recheck deadline, not an upstream price guarantee. A difference between ATS's current price and Price Beat's feed price blocks claiming. This comparison does not itself verify the live product-page price.
 
@@ -82,7 +88,7 @@ The retailer's native coupon/cart mechanism applies the code. Depending on the p
 
 Sources: [Coupon application](https://docs.particularaudience.com/Price%20Beat/coupon-application), [Coupon generation](https://docs.particularaudience.com/Price%20Beat/coupon-generation), [Purchase event and coupon-used marking](https://docs.particularaudience.com/events/event-purchases).
 
-### What “best price” can establish
+### Optional competitor comparison
 
 The comparison value is the retailer's reported monitored price, not an independent scan of the entire market. PA's feed documentation states that missing competitor data can result in price affirmation. The app consequently does not treat affirmation as proof of market-wide cheapest pricing. Product eligibility and pricing limits are configured in PA; the app adds a maximum claim amount and a global daily cap.
 

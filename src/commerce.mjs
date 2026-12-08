@@ -68,7 +68,7 @@ export class Commerce {
     } else if (price.priceMinor !== product.priceMinor) {
       status = 'price_changed'; message = 'The search and pricing systems report different prices. Search again or check with the retailer before claiming.';
     } else if (price.discountedPriceMinor === price.priceMinor) {
-      status = 'no_discount'; message = 'No lower eligible offer was returned. This does not establish a market-wide lowest price.';
+      status = 'no_discount'; message = 'The returned offer price is the current price. No additional discount is available for this offer.';
     }
     const discountMinor = status === 'eligible' ? price.priceMinor - price.discountedPriceMinor : 0;
     const claimable = status === 'eligible' && this.config.couponIssuanceEnabled && discountMinor <= this.config.maxDiscountMinor;
@@ -77,8 +77,8 @@ export class Commerce {
     const offer = { id: randomUUID(), productId: product.id, status, listPriceMinor: product.priceMinor, offerPriceMinor: ['eligible', 'no_discount'].includes(status) ? price.discountedPriceMinor : null, discountMinor, monitoredPriceMinor: validMinor(price.monitoredPriceMinor) ? price.monitoredPriceMinor : null, currency: this.config.currency, checkedAt: new Date(this.now()).toISOString(), expiresAt: new Date(this.now() + this.config.quoteTtlMs).toISOString(), claimable, message, productUrl: product.url };
     this.store.putOffer(session.id, offer);
     const durationMs = Math.round(performance.now() - started);
-    this.store.event(session.id, 'offer', status === 'eligible' ? 'Eligible offer found' : status === 'no_discount' ? 'No lower offer returned' : 'Price check needs attention', status === 'eligible' || status === 'no_discount' ? 'ok' : 'warning', durationMs);
-    return { requestId: randomUUID(), offer, trace: [{ label: this.config.mode === 'demo' ? 'Checked sample offer' : 'Price Beat offer check', status: ['eligible', 'no_discount'].includes(status) ? 'ok' : 'warning', durationMs }] };
+    this.store.event(session.id, 'offer', status === 'eligible' ? 'Eligible offer found' : status === 'no_discount' ? 'Current offer price returned' : 'Offer request needs attention', status === 'eligible' || status === 'no_discount' ? 'ok' : 'warning', durationMs);
+    return { requestId: randomUUID(), offer, trace: [{ label: this.config.mode === 'demo' ? 'Requested sample offer price' : 'Requested offer price', status: ['eligible', 'no_discount'].includes(status) ? 'ok' : 'warning', durationMs }] };
   }
   async claim(session, body) {
     if (typeof body.offerId !== 'string') throw new AppError(400, 'INVALID_OFFER', 'Check an offer before claiming it.');
